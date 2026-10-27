@@ -164,7 +164,7 @@ int main(int argc, char** argv)
 		{
 			freq = (fft_size - i) * format.sample_rate / (double)fft_size;
 		}
-		if (freq > 20000.0)
+		if (freq > g_audio_bandwidth)
 		{
 			input_fft[i] = RE0;
 		}
