@@ -99,10 +99,10 @@ int main(int argc, char** argv)
 	const int FC = 100000; // 100kHz carrier frequency
 	const double AC = 1.0;
 	const double KA = 0.8;
-	carrier_t rf_carrier = { 0.0, 0.0, 0.0 };
-	rf_carrier.frequency = FC;
-	rf_carrier.amplitude = AC;
-	rf_carrier.phase = 0.0;
+	carrier_t tr_carrier = { 0.0, 0.0, 0.0 };
+	tr_carrier.frequency = FC;
+	tr_carrier.amplitude = AC;
+	tr_carrier.phase = 0.0;
 
 	format_t format;
 	wav_data_t sample;
@@ -164,7 +164,7 @@ int main(int argc, char** argv)
 		{
 			freq = (fft_size - i) * format.sample_rate / (double)fft_size;
 		}
-		if (freq > 20000.0)
+		if (freq > g_audio_bandwidth)
 		{
 			input_fft[i] = RE0;
 		}
@@ -193,10 +193,10 @@ int main(int argc, char** argv)
 	for (size_t i = 0; i < 4; ++i)
 	{
 		// Modulation
-		double* dsb_lc = am_dsb_lc_malloc(input, sample.size, format.sample_rate, &rf_carrier, KA);
-		double* dsb_sc = am_dsb_sc_malloc(input, sample.size, format.sample_rate, &rf_carrier);
-		double* ssb_usb = am_ssb_malloc(input, sample.size, format.sample_rate, &rf_carrier, SIDEBAND_USB);
-		double* ssb_lsb = am_ssb_malloc(input, sample.size, format.sample_rate, &rf_carrier, SIDEBAND_LSB);
+		double* dsb_lc = am_dsb_lc_malloc(input, sample.size, format.sample_rate, &tr_carrier, KA);
+		double* dsb_sc = am_dsb_sc_malloc(input, sample.size, format.sample_rate, &tr_carrier);
+		double* ssb_usb = am_ssb_malloc(input, sample.size, format.sample_rate, &tr_carrier, SIDEBAND_USB);
+		double* ssb_lsb = am_ssb_malloc(input, sample.size, format.sample_rate, &tr_carrier, SIDEBAND_LSB);
 		double dsb_lc_p = 0.0;
 		double dsb_sc_p = 0.0;
 		double ssb_usb_p = 0.0;
@@ -284,8 +284,13 @@ int main(int argc, char** argv)
 		sprintf(path, "out/%c_ssb-lsb.wav", channels[i]);
 		save_as_wav_file(path, demodulated_ssb_lsb, sample.size, &format);
 
-		// Save time domain csv file
+		sprintf(path, "out/%c_ssb-usb_dm.csv", channels[i]);
+		print_time_domain_to_csv(path, demodulated_ssb_usb, sample.size, format.sample_rate);
+		sprintf(path, "out/%c_ssb-lsb_dm.csv", channels[i]);
+		print_time_domain_to_csv(path, demodulated_ssb_usb, sample.size, format.sample_rate);
 
+
+		// Save time domain envleope csv file
 		double* env_dm_dsb_lc = detect_envelope_malloc(demodulated_dsb_lc, sample.size);
 		double* env_dm_dsb_sc = detect_envelope_malloc(demodulated_dsb_sc, sample.size);
 		double* env_dm_ssb_usb = detect_envelope_malloc(demodulated_ssb_usb, sample.size);
@@ -299,6 +304,25 @@ int main(int argc, char** argv)
 		print_time_domain_to_csv(path, env_dm_ssb_usb, sample.size, format.sample_rate);
 		sprintf(path, "out/%c_ssb-lsb_dm_env.csv", channels[i]);
 		print_time_domain_to_csv(path, env_dm_ssb_lsb, sample.size, format.sample_rate);
+
+		complex_t* fft_dm_dsb_lc = fft_malloc(demodulated_dsb_lc, sample.size, &fft_size);
+		complex_t* fft_dm_dsb_sc = fft_malloc(demodulated_dsb_sc, sample.size, &fft_size);
+		complex_t* fft_dm_ssb_usb = fft_malloc(demodulated_ssb_usb, sample.size, &fft_size);
+		complex_t* fft_dm_ssb_lsb = fft_malloc(demodulated_ssb_lsb, sample.size, &fft_size);
+
+		sprintf(path, "out/%c_dsb-lc_dm-fft.csv", channels[i]);
+		print_frequency_domain_to_csv(path, fft_dm_dsb_lc, fft_size, format.sample_rate);
+		sprintf(path, "out/%c_dsb-sc_dm-fft.csv", channels[i]);
+		print_frequency_domain_to_csv(path, fft_dm_dsb_sc, fft_size, format.sample_rate);
+		sprintf(path, "out/%c_ssb-usb_dm-fft.csv", channels[i]);
+		print_frequency_domain_to_csv(path, fft_dm_ssb_usb, fft_size, format.sample_rate);
+		sprintf(path, "out/%c_ssb-lsb_dm-fft.csv", channels[i]);
+		print_frequency_domain_to_csv(path, fft_dm_ssb_lsb, fft_size, format.sample_rate);
+
+		free(fft_dm_dsb_lc);
+		free(fft_dm_dsb_sc);
+		free(fft_dm_ssb_usb);
+		free(fft_dm_ssb_lsb);
 
 		free(env_dm_dsb_lc);
 		free(env_dm_dsb_sc);
