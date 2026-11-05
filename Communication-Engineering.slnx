@@ -1,7 +1,11 @@
 <Solution>
   <Configurations>
+    <BuildType Name="brassgum-Debug" />
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Homework-01/Homework-01.vcxproj" Id="4f782e01-26c0-43d8-ade6-8df4e207e83d" />
+  <Project Path="Homework-02/Homework-02.vcxproj" Id="ba0d61ce-2323-4c57-ad7a-0e86683fea36" />
 </Solution>
